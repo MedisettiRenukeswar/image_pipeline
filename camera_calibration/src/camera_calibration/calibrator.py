@@ -363,7 +363,8 @@ class Calibrator():
     """
 
     def __init__(self, boards, flags=0, fisheye_flags=0, pattern=Patterns.Chessboard, name='',
-                 checkerboard_flags=cv2.CALIB_CB_FAST_CHECK, max_chessboard_speed=-1.0):
+             checkerboard_flags=cv2.CALIB_CB_FAST_CHECK, max_chessboard_speed=-1.0,
+             target_resolution=(640, 480)):
         # Ordering the dimensions for the different detectors is actually a minefield...
         if pattern == Patterns.Chessboard:
             # Make sure n_cols > n_rows to agree with OpenCV CB detector output
@@ -389,6 +390,7 @@ class Calibrator():
         self.checkerboard_flags = checkerboard_flags
         self.pattern = pattern
         self.br = cv_bridge.CvBridge()
+        self.target_resolution = target_resolution
         self.camera_model = CAMERA_MODEL.PINHOLE
         # self.db is list of (parameters, image) samples for use in calibration. parameters has form
         # (X, Y, size, skew) all normalized to [0,1], to keep track of what sort of samples we've taken
@@ -594,7 +596,12 @@ class Calibrator():
         # Scale the input image down to ~VGA size
         height = img.shape[0]
         width = img.shape[1]
-        scale = math.sqrt((width*height) / (640.*480.))
+        target_w, target_h = self.target_resolution
+
+        if target_w <= 0 or target_h <= 0:
+            raise ValueError("target_resolution must be positive")
+
+        scale = math.sqrt((width * height) / (target_w * target_h))
         if scale > 1.0:
             scrib = cv2.resize(img, (int(width / scale), int(height / scale)))
         else:
